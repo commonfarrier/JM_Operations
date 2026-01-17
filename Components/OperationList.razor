@@ -1,0 +1,117 @@
+﻿@using JM.Models
+
+<table class="table table-light table-striped-columns table-hover">
+    <thead>
+        <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Name</th>
+            <th scope="col">Device</th>
+            <th scope="col">Device Type</th>
+            <th scope="col"></th>
+            <th scope="col"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var operation in Operations!.OrderBy(o => o.GetOrderInWhichToPerform()))
+        {
+
+           <tr>
+               <td>@operation.GetOrderInWhichToPerform()</td>
+               <td>@operation.GetName()</td>
+               <td>
+                   @if (operation.GetDevice() is not null)
+                   {
+                        @operation!.GetDevice()!.GetName()
+                    }
+                   else
+                   {
+                       <em>No device assigned</em>
+                   }
+               </td>
+
+                <td>
+                    @if (operation.GetDevice() is not null)
+                    {
+                        @operation!.GetDevice()!.GetDeviceType()
+                    }
+                    else
+                    {
+                        <em>No device assigned</em>
+                    }
+                </td>
+
+               <td>
+                    @if (operation.GetDevice() != null)
+                    {
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => OnRemoveDevice.InvokeAsync(operation.GetDevice()!.GetDeviceId())">
+                            Remove Device
+                        </button>
+                    } else
+                    {
+                        <button class="btn btn-sm btn-secondary"
+                                @onclick="() => OnAddDevice.InvokeAsync(operation)">
+                            Add Device
+                        </button>
+                    }
+                </td>
+               <td>
+                   <button @onclick="()=> OnRemoveOperation.InvokeAsync(operation)" class="btn btn-danger">X</button>
+               </td>
+           </tr>
+        }
+    </tbody>
+</table>
+
+
+<h4 class="mt-5">Process Flow</h4>
+
+@if (Operations!.Count > 0)
+{
+    <div class="d-flex align-items-center gap-lg-5 mt-md-5">
+        @foreach (var op in Operations!.OrderBy(o => o.GetOrderInWhichToPerform()))
+        {
+            <div class="card text-center p-2" style="width: 160px;">
+                <strong>@op.GetName()</strong>
+
+                <small class="text-muted">
+                    @op.GetDevice()?.GetDeviceType()
+                </small>
+
+                @if (op.GetImageData()?.Length > 0)
+                {
+                    <img src="@ToImageSrc(op.GetImageData()!)"
+                         class="img-fluid mt-2"
+                         style="max-height: 80px;" />
+                }
+            </div>
+
+            @if (op != Operations!.Last())
+            {
+                <span class="fs-3">→</span>
+            }
+        }
+    </div>
+}
+else
+{
+    <p>Add Operations to view the process flow</p>
+}
+
+
+@code {
+    [Parameter] public IReadOnlyList<Operation>? Operations { get; set; } = [];
+    [Parameter] public EventCallback<Operation> OnRemoveOperation { get; set; }
+    [Parameter] public EventCallback<int> OnRemoveDevice { get; set; }
+    [Parameter] public EventCallback<Operation> OnAddDevice { get; set; }
+
+
+    string ToImageSrc(byte[] imageData)
+    {
+        if (imageData == null || imageData.Length == 0)
+            return string.Empty;
+
+        return $"data:image/png;base64,{Convert.ToBase64String(imageData)}";
+    }
+
+}

@@ -1,0 +1,114 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+@using JM.Models
+@inject Service.OperationService OperationService
+@inject Service.DeviceService DeviceService
+@inject IJSRuntime JS
+
+<PageTitle>Jendamark Operations</PageTitle>
+
+<h2>Jendamark Operations</h2>
+
+<button class="btn btn-outline-dark mb-2 mt-4"
+        data-bs-toggle="modal"
+        data-bs-target="#addOperationModal">
+    Add Operation
+</button>
+
+<OperationList Operations="operations"
+               OnRemoveDevice="RemoveDevice"
+               OnAddDevice="OpenAddDevice"
+               OnRemoveOperation="RemoveOperation"
+               />
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger mt-2">@errorMessage</div>
+}
+
+<AddOperationModal OnSave="AddOperation" />
+<AddDeviceModal OnSave="AddDevice" />
+
+@code {
+
+    IReadOnlyList<Operation> operations = [];
+    IReadOnlyList<Device> devices = [];
+    string? errorMessage;
+
+    Operation? selectedOperation;
+
+    protected override void OnInitialized()
+    {
+        operations = OperationService.GetAllOperations();
+        devices = DeviceService.GetAllDevices();
+    }
+
+    void AddOperation((string Name, int Order, byte[] ImageData, Device device) data)
+    {
+        Execute(() =>
+        {
+            OperationService.AddOperation(data.Name, data.Order, data.ImageData, data.device);
+            operations = OperationService.GetAllOperations();
+        });
+    }
+
+    async Task OpenAddDevice(Operation op)
+    {
+        operations = OperationService.GetAllOperations();
+        selectedOperation = op;
+        await JS.InvokeVoidAsync("showBootstrapModal", "addDeviceModal");
+    }
+
+    void AddDevice((string Name, DeviceType SelectedDeviceType) data)
+    {
+        Execute(() =>
+        {
+            Device dev = DeviceService.AddDevice(data.Name, data.SelectedDeviceType);
+            selectedOperation!.SetDevice(dev);
+            devices = DeviceService.GetAllDevices();
+            operations = OperationService.GetAllOperations();
+        });
+    }
+
+    void RemoveOperation(Operation op)
+    {
+        Execute(() =>
+        {
+            if (op != null) OperationService.RemoveOperation(op);
+
+            operations = OperationService.GetAllOperations();
+            devices = DeviceService.GetAllDevices();
+        });
+    }
+
+    void RemoveDevice(int id)
+    {
+        Execute(() =>
+        {
+            Device dev = DeviceService.RemoveDevice(id);
+
+            if(operations.Any(op => op.GetDevice() == dev))
+            {
+                operations
+                    .First(op => op.GetDevice() == dev)
+                    .SetDevice(null);
+            }
+
+            devices = DeviceService.GetAllDevices();
+        });
+    }
+
+    void Execute(Action action)
+    {
+        try
+        {
+            errorMessage = null;
+            action();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+}

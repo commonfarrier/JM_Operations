@@ -1,0 +1,71 @@
+﻿@using JM.Models
+@inject IJSRuntime JS
+
+<div class="modal fade align-content-center" id="addOperationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content p-3">
+            <h5>Add New Operation</h5>
+
+            <EditForm Model="this" OnValidSubmit="Save">
+                <div class="mb-2">
+                    <label>Name</label>
+                    <InputText class="form-control" @bind-Value="Name" />
+                </div>
+
+                <div class="mb-2">
+                    <label>Order</label>
+                    <InputNumber class="form-control" @bind-Value="Order" />
+                </div>
+
+                <div class="mb-2">
+                    <label>Image</label>
+                    <InputFile OnChange="OnInputFileChange" />
+                </div>
+
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-outline-dark me-2">Add</button>
+                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+
+@code {
+
+    [Parameter] public EventCallback<(string Name, int Order, byte[] ImageData, Device device)> OnSave { get; set; }
+
+    string Name { get; set; } = string.Empty;
+    int Order { get; set; }
+    byte[] ImageData { get; set; } = Array.Empty<byte>();
+    string? ErrorMessage { get; set; }
+    Device device = new Device(); // Placeholder for device selection
+
+    async Task Save()
+    {
+        await OnSave.InvokeAsync((Name, Order, ImageData, device));
+        ResetForm();
+        await JS.InvokeVoidAsync("hideBootstrapModal", "addOperationModal");
+        
+    }
+
+    void ResetForm()
+    {
+        Name = string.Empty;
+        Order = 0;
+        ImageData = Array.Empty<byte>();
+        ErrorMessage = null;
+    }
+
+
+
+    async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        using var stream = file.OpenReadStream();
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        ImageData = ms.ToArray();
+    }
+}

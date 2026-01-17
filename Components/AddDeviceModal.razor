@@ -1,0 +1,55 @@
+﻿@using JM.Models
+@inject IJSRuntime JS
+
+<div class="modal fade" id="addDeviceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content p-3">
+            <h5>Add New Device</h5>
+
+            <EditForm Model="this" OnValidSubmit="Save">
+                <div class="mb-2">
+                    <label>Name</label>
+                    <InputText class="form-control" @bind-Value="Name" />
+                </div>
+
+                <div class="mb-2">
+                    <label>Device Type</label>
+                    <InputSelect class="form-select" @bind-Value="SelectedDeviceType">
+                        @foreach (var type in Enum.GetValues<DeviceType>())
+                        {
+                            <option value="@type">@type</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-primary me-2">Add</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<(string Name, DeviceType SelectedDeviceType)> OnSave { get; set; }
+
+    string Name { get; set; } = string.Empty;
+    DeviceType SelectedDeviceType { get; set; }
+
+    void ResetForm()
+    {
+        Name = string.Empty;
+    }
+
+    async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+            return;
+
+        await OnSave.InvokeAsync((Name, SelectedDeviceType));
+        ResetForm();
+        await JS.InvokeVoidAsync("hideBootstrapModal", "addDeviceModal");
+        
+    }
+}
